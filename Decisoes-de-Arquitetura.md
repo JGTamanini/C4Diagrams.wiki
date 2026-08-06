@@ -49,3 +49,9 @@ O job de CI do backend sobe um container `postgres:18` como serviço, roda `npm 
 `jgtamanini_C4Diagrams_frontend` e `jgtamanini_C4Diagrams_backend`, cada um com seu próprio `sonar-project.properties`, analisados dentro dos workflows já existentes (sem criar um workflow novo só pro Sonar).
 
 **Motivo**: frontend e backend têm linguagens/contextos de análise diferentes; separar os projetos no SonarCloud dá métricas de qualidade mais precisas do que tratar o repositório como um único projeto.
+
+## Vulnerabilidade GHSA-qwww-vcr4-c8h2 (react-router) avaliada e não corrigida
+
+O `npm audit` reporta uma vulnerabilidade HIGH em `react-router` (7.12.0–8.2.9), relacionada a um bypass de CSRF em modo RSC. A correção automática (`npm audit fix --force`) forçaria downgrade para `react-router-dom@7.11.0`.
+
+**Motivo**: o advisory oficial (GHSA-qwww-vcr4-c8h2) especifica que o problema afeta apenas aplicações usando as APIs experimentais de RSC (React Server Components). Este projeto é uma SPA client-side via Vite, sem SSR e sem RSC — a superfície de ataque descrita não existe nesta aplicação. O aviso do `npm audit` persiste a cada `npm install` e é esperado até a próxima atualização de major/minor do pacote; decidimos conviver com ele em vez de fazer downgrade sem necessidade.
