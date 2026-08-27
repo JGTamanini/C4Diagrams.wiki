@@ -55,3 +55,17 @@ O job de CI do backend sobe um container `postgres:18` como serviço, roda `npm 
 O `npm audit` reporta uma vulnerabilidade HIGH em `react-router` (7.12.0–8.2.9), relacionada a um bypass de CSRF em modo RSC. A correção automática (`npm audit fix --force`) forçaria downgrade para `react-router-dom@7.11.0`.
 
 **Motivo**: o advisory oficial (GHSA-qwww-vcr4-c8h2) especifica que o problema afeta apenas aplicações usando as APIs experimentais de RSC (React Server Components). Este projeto é uma SPA client-side via Vite, sem SSR e sem RSC — a superfície de ataque descrita não existe nesta aplicação. O aviso do `npm audit` persiste a cada `npm install` e é esperado até a próxima atualização de major/minor do pacote; decidimos conviver com ele em vez de fazer downgrade sem necessidade.
+
+## JWT sem refresh token (MVP) — decisão postergada, não descartada
+
+O RF02 implementa autenticação com um único JWT (expiração de 1h), sem
+mecanismo de refresh token. Refresh token exigiria: endpoint dedicado,
+armazenamento revogável no banco, cookie httpOnly (mudança de estratégia
+de armazenamento do token no frontend), endpoint de logout efetivo, e
+possivelmente rotação de token — um subsistema de sessão à parte.
+
+**Motivo**: o RFC (RNF04) exige apenas JWT + bcrypt, sem especificar
+refresh token. Com 5 fases restantes focadas no core do produto
+(diagramação, IA, validação estrutural), o custo de implementar sessão
+completa agora não se justifica frente ao cronograma. Reavaliado como
+possível item de pós-MVP, caso sobre tempo ao final do projeto.
