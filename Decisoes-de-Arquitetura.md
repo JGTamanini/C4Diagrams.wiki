@@ -69,3 +69,26 @@ refresh token. Com 5 fases restantes focadas no core do produto
 (diagramação, IA, validação estrutural), o custo de implementar sessão
 completa agora não se justifica frente ao cronograma. Reavaliado como
 possível item de pós-MVP, caso sobre tempo ao final do projeto.
+## Middleware de autenticação JWT aplicado por router, com 401 próprio (`UnauthorizedError`)
+
+O `authenticate` valida `Authorization: Bearer <token>` e popula `req.user = { id, email }`. É aplicado com `router.use(authenticate)` em cada router protegido, não globalmente no `app.js`. Falhas viram `UnauthorizedError` → **401** com header `WWW-Authenticate: Bearer`; o algoritmo é fixado em HS256.
+
+**Motivo**: aplicar por router mantém as rotas de `/api/auth` públicas sem lista de exceções. O erro de token já existente (`InvalidOrExpiredTokenError`) responde **400** — correto para verificação de e-mail e reset de senha, onde o token é dado de entrada — mas o JWT de sessão é credencial, então precisava de um 401 separado. Fixar HS256 bloqueia `alg: none` e troca de algoritmo (validado por teste de mutação). O middleware é stateless, sem consultar o banco por requisição; limitação aceita no MVP: não há revogação de token antes da expiração (ver ADR de refresh token acima). A falha é logada só pelo tipo do erro, nunca o token (OWASP A09).
+
+## Projeto inexistente, de outro usuário ou com id inválido → sempre 404
+
+Qualquer acesso a um projeto que não pertence ao usuário autenticado responde **404** com a mesma mensagem — seja porque não existe, porque é de outro usuário, ou porque o id nem é um UUID (validado no service antes da query).
+
+**Motivo**: responder 403 para "existe, mas é de outro" revelaria a existência do recurso. Com 404 uniforme, ninguém descobre projetos alheios tentando ids (RN02 / RNF05). O filtro por `user_id` está em todas as queries do repositório (update e delete em query única, sem "busca e depois altera"), conforme o RFC §6.1. Validar o formato do UUID antes evita que o Postgres rejeite o valor e a API responda 500.
+
+## Edição de projeto via PATCH (atualização parcial), não PUT
+
+`PATCH /api/projects/:id` altera só os campos enviados: campo omitido é mantido, `description: null` limpa a descrição, `name` enviado segue validado (RN04) e corpo sem nenhum campo → 400.
+
+**Motivo**: a primeira versão usava PUT, em que omitir `description` a apagava silenciosamente — um bug de cliente poderia perder dados sem aviso. Levantado em code review (#30) e trocado antes de o frontend existir, quando o custo era só do backend. O PATCH também atende a Fase 4, em que renomear o projeto pelo editor não deve exigir reenviar a descrição. No banco, continua uma query única (`COALESCE` para o nome e uma flag para distinguir "limpar" de "não enviado" na descrição).
+
+## Criar projeto não cria diagramas vazios (interpretação RN06 × RN10)
+
+Os três níveis C4 coexistem **visualmente** em todo projeto, mas no banco um diagrama só é persistido quando tem conteúdo — no primeiro salvamento daquele nível.
+
+**Motivo**: a RN06 prevê um diagrama por nível, e a RN10 exige ao menos um elemento para salvar um diagrama. Criar os três diagramas vazios junto com o projeto violaria a RN10. A interpretação foi registrada como nota no próprio RFC (§2.5.2, PR #31), para não haver contradição aparente na documentação oficial.
