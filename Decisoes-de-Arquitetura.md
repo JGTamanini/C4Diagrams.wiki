@@ -92,3 +92,18 @@ Qualquer acesso a um projeto que não pertence ao usuário autenticado responde 
 Os três níveis C4 coexistem **visualmente** em todo projeto, mas no banco um diagrama só é persistido quando tem conteúdo — no primeiro salvamento daquele nível.
 
 **Motivo**: a RN06 prevê um diagrama por nível, e a RN10 exige ao menos um elemento para salvar um diagrama. Criar os três diagramas vazios junto com o projeto violaria a RN10. A interpretação foi registrada como nota no próprio RFC (§2.5.2, PR #31), para não haver contradição aparente na documentação oficial.
+
+## Reenvio do e-mail de verificação reaproveita o token enquanto ele é válido
+
+`POST /api/auth/resend-verification` responde sempre com a mesma mensagem (anti-enumeração) e, para conta pendente, **reenvia o mesmo link enquanto o token for válido**; um token novo só é gerado se o anterior tiver vencido. O intervalo mínimo de 1 minuto entre envios usa a coluna `verification_sent_at`, gravada no cadastro e em cada reenvio. Tudo acontece num único UPDATE condicional, que devolve o token a enviar.
+
+**Motivo**: a primeira versão gerava um token novo a cada reenvio. Como o endpoint é público, qualquer pessoa que soubesse o e-mail de um cadastro pendente podia invalidar o link que a vítima já tinha recebido (apontado em code review, #34). Reaproveitar o token elimina isso, mas a expiração deixa de mudar a cada envio, então o intervalo mínimo precisou de uma coluna própria. A checagem do intervalo fica no `WHERE` do UPDATE — e não em JavaScript antes dele — porque duas requisições simultâneas passariam juntas pela checagem (também apontado em review): com a condição na query, o Postgres trava a linha, a segunda requisição reavalia o `WHERE` depois da primeira e só uma reenvia. Coberto por teste de integração com chamadas em paralelo.
+
+## Sessão no frontend: expiração lida no cliente, token fora das rotas públicas e id de projeto validado
+
+Três proteções complementares no cliente, sem substituir as validações do servidor:
+- `hasActiveSession()` lê o `exp` do JWT para decidir as rotas (`ProtectedRoute`, `PublicOnlyRoute`, Home). Token vencido leva direto ao login com o aviso de sessão expirada, sem mostrar a tela protegida antes do 401.
+- O interceptor **não envia o token nas rotas `/auth/*`**, que são públicas. As rotas protegidas continuam recebendo o token mesmo vencido, porque é o 401 delas que dispara o fluxo de sessão expirada.
+- O `id` de projeto só entra na URL se tiver formato UUID (e ainda é codificado). Um valor como `../auth/x` é recusado antes de qualquer requisição e exibido como "Projeto não encontrado.".
+
+**Motivo**: a assinatura do JWT só pode ser validada no servidor — o cliente lê o `exp` apenas para a navegação não depender de um 401 (review do #35). Mandar credencial vencida para rotas públicas não tem utilidade e confundia o tratamento de erros. A validação do id fechou um apontamento de segurança do SonarCloud (*API traversal* / *client-side request forgery*): sem ela, um id manipulado poderia trocar o endpoint chamado usando o token do usuário.
