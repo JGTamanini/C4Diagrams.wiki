@@ -4,7 +4,7 @@ Instruções pra rodar o projeto localmente. Testado em Windows com PostgreSQL 1
 
 ## Pré-requisitos
 
-- Node.js (versão usada no CI: 20)
+- Node.js (versão usada no CI e na imagem de produção: 24.22)
 - PostgreSQL instalado localmente (ou acesso a uma instância remota)
 - pgAdmin 4 (opcional, só se preferir interface gráfica em vez de linha de comando)
 
@@ -33,6 +33,16 @@ Teste rápido pra confirmar que subiu certo:
 curl http://localhost:3000/api/health
 ```
 Resposta esperada: `{"status":"ok","database":"connected", ...}`. Se aparecer `"database":"disconnected"`, o servidor subiu mas não conseguiu falar com o Postgres — revise a `DATABASE_URL`.
+
+### Assistência por IA sem chave
+
+As sugestões da IA (RF16) são opcionais. Sem `ANTHROPIC_API_KEY`, a aba Sugestões avisa que está indisponível. Para desenvolver a tela sem chamar a IA, use sugestões de exemplo:
+
+```
+AI_DEMO=true
+```
+
+Esse modo não funciona em produção, e a chave real tem prioridade sobre ele.
 
 ### Criando o banco local (via pgAdmin)
 

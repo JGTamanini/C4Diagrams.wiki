@@ -10,6 +10,7 @@ Esta Wiki reúne documentação operacional e técnica complementar ao **RFC** (
 |---|---|
 | Visão de produto, requisitos funcionais/não funcionais, modelo de dados completo | [RFC](../tree/main/RFC) (pasta `RFC/` no repositório) |
 | Rodar o projeto localmente | [Guia de Setup](Guia-de-Setup) |
+| Publicar em produção, reproduzir o ambiente | [Guia de Deploy](Guia-de-Deploy) |
 | Entender por que uma decisão técnica foi tomada | [Decisões de Arquitetura](Decisoes-de-Arquitetura) |
 | Abrir uma issue, criar um PR, revisar código | [Guia de Contribuição](Guia-de-Contribuicao) |
 | Acompanhar o progresso do projeto | [Board do projeto](../projects) — organizado por Status (Backlog/Todo/In Progress/Done) e Milestone (M1 a M6, conforme o cronograma do RFC) |
@@ -17,14 +18,18 @@ Esta Wiki reúne documentação operacional e técnica complementar ao **RFC** (
 ## Estrutura da aplicação
 
 ```
-frontend/    # React + React Flow (@xyflow/react) — hospedado no GitHub Pages
-backend/     # Node.js + Express + PostgreSQL — hospedado no Railway
+frontend/    # React + React Flow (@xyflow/react)
+backend/     # Node.js + Express + PostgreSQL
+infra/       # Configuração do ambiente na Azure
+Dockerfile   # Imagem única: a API serve também o frontend compilado
 ```
 
 ## Stack
 
 - **Frontend**: React + React Flow
 - **Backend**: Node.js + Express (Controllers/Services/Repositories) + PostgreSQL
-- **IA**: Google Gemini API
+- **IA**: Anthropic Claude API
 - **CI/CD**: GitHub Actions + SonarCloud
+- **Hospedagem**: Azure App Service + Azure Database for PostgreSQL
+- **Monitoramento**: New Relic
 - **Repositório**: [github.com/JGTamanini/C4Diagrams](https://github.com/JGTamanini/C4Diagrams)

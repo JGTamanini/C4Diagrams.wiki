@@ -6,7 +6,7 @@ Registro leve de decisões técnicas tomadas durante a implementação, com o mo
 
 Sem workspaces do npm, lerna ou nx. Cada pasta tem seu próprio `package.json` independente.
 
-**Motivo**: frontend e backend têm deploys completamente separados (GitHub Pages vs Railway), e o projeto é desenvolvimento solo — a complexidade adicional de uma ferramenta de monorepo não se paga aqui.
+**Motivo**: frontend e backend tinham deploys separados na proposta original (hoje saem numa imagem única, ver "Hospedagem na Azure"), e o projeto é desenvolvimento solo — a complexidade adicional de uma ferramenta de monorepo não se paga aqui.
 
 ## React Flow via `@xyflow/react`, não `reactflow`
 
@@ -107,3 +107,75 @@ Três proteções complementares no cliente, sem substituir as validações do s
 - O `id` de projeto só entra na URL se tiver formato UUID (e ainda é codificado). Um valor como `../auth/x` é recusado antes de qualquer requisição e exibido como "Projeto não encontrado.".
 
 **Motivo**: a assinatura do JWT só pode ser validada no servidor — o cliente lê o `exp` apenas para a navegação não depender de um 401 (review do #35). Mandar credencial vencida para rotas públicas não tem utilidade e confundia o tratamento de erros. A validação do id fechou um apontamento de segurança do SonarCloud (*API traversal* / *client-side request forgery*): sem ela, um id manipulado poderia trocar o endpoint chamado usando o token do usuário.
+
+## Hospedagem na Azure com imagem Docker única, em vez de GitHub Pages + Railway
+
+Um único container no Azure App Service: a API Express serve também o frontend compilado, no mesmo endereço. Banco no Azure Database for PostgreSQL. A imagem vai para o GitHub Container Registry e o Web App é atualizado por OIDC, sem senha guardada e sem FTP ou SSH. Passo a passo no [Guia de Deploy](Guia-de-Deploy).
+
+**Motivo**: as regras da disciplina vedam plataformas como o GitHub Pages e desaconselham PaaS como o Railway. A mesma origem dispensa CORS em produção, e a assinatura Azure for Students cobre os recursos. A publicação confere a versão nova em `/api/health` e reverte sozinha se ela não subir.
+
+## Sem Terraform: configuração da Azure em script `az` versionado
+
+O ambiente é configurado por `infra/azure/configurar.sh`, que pode ser executado de novo sem efeito colateral. Os recursos foram criados uma vez no portal.
+
+**Motivo**: o estado remoto do Terraform exigiria uma Storage Account, um recurso a mais na assinatura. O script mantém a configuração versionada e repetível, com custo adicional zero. Trade-off aceito: a criação inicial dos recursos fica de fora.
+
+## Monitoramento com New Relic, não Application Insights
+
+Agente `newrelic` no backend, ligado só se houver `NEW_RELIC_LICENSE_KEY`.
+
+**Motivo**: o plano gratuito fica fora da Azure e não consome créditos. Um teste de regressão no pipeline cobre o bug que derrubou a produção: agente do New Relic + requisição HTTP de saída abortavam o processo no Node 24.15 (corrigido fixando o Node 24.22).
+
+## Motor de validação C4 com três gravidades, e só o erro novo bloqueia o salvamento
+
+`c4.validation.js` devolve **erros** (elemento fora do nível, RN08; mais de uma relação entre o mesmo par, em qualquer sentido), **avisos** (coerência do modelo, no nível e entre níveis) e **dicas** (descrição e tecnologia que faltam). O salvamento recusa só erros que ainda não estavam salvos.
+
+**Motivo**: a RN11 pede sinalizar sem bloquear a edição, então só o que não pode existir bloqueia. Bloquear todo erro travaria para sempre o salvamento automático de um diagrama salvo antes de uma regra existir (apontado em code review, #53). Comparar com a versão salva resolve isso: o erro antigo continua aparecendo no painel até ser corrigido.
+
+## Validação no backend a cada mudança de conteúdo, com debounce
+
+O editor chama `POST /diagrams/:level/validate` cerca de 0,4 s depois de uma mudança, sem gravar nada. Mover ou selecionar elementos não dispara validação, e uma resposta antiga que chegue depois de uma mais nova é descartada.
+
+**Motivo**: manter as regras num lugar só evita duas implementações divergentes, e a validação entre níveis precisa dos outros níveis salvos. O debounce atende o RNF03 (até 1 s) sem uma requisição por tecla.
+
+## Documento do diagrama no editor: histórico por nível e salvamento automático
+
+Cada nível tem seu documento `jsonb`, o próprio histórico de desfazer (fotos do documento, até 50 passos) e salvamento automático 2 s depois da última edição. Só um salvamento roda por vez, e os níveis que falharem voltam para a fila.
+
+**Motivo**: guardar o documento inteiro a cada passo é simples e cobre qualquer edição sem uma operação inversa para cada ação. Salvar em paralelo o mesmo nível poderia gravar a versão antiga por cima da nova, se as respostas chegassem fora de ordem.
+
+## Foco do nível: um elemento detalhado por nível, guardado pelo id (RF22, PR #70)
+
+O nível de Containers detalha um Sistema de Software do Contexto, e o de Componentes detalha um Container. O documento do nível guarda `scope: { nodeId }`. Sem foco escolhido, vale o único candidato do nível de cima; com mais de um, o editor pede a escolha. A fronteira tracejada é desenhada automaticamente em volta dos elementos de dentro.
+
+**Motivo**: segue o C4 e a RN06 (um diagrama por nível). Pelo id, renomear o sistema não quebra a ligação. A fronteira automática ensina a notação sem exigir que o usuário a desenhe. Limite aceito: o foco de um nível ainda vazio fica só na memória do editor até o primeiro elemento, porque nível vazio não é gravado (RN10).
+
+## IA: Haiku em todo pedido, conferência pelo motor do RF17 e Opus só quando preciso (RF16, PR #66)
+
+Cada pedido vai ao Claude Haiku. O motor do RF17 confere cada sugestão numa cópia em memória do diagrama e descarta as inválidas. Resposta fraca escala uma única vez para o Claude Opus, que também atende a "Análise aprofundada". As sugestões são sempre pedidas pelo usuário e nunca aplicadas no diagrama.
+
+**Motivo**: "Haiku gera, Opus revisa" custaria quase o mesmo que usar só o Opus. Com o motor como revisor gratuito, o modelo caro só entra quando há sinal de que é preciso. Não aplicar as sugestões é uma decisão didática: a IA orienta, e quem constrói é o usuário (RN12). A Anthropic substituiu a Gemini prevista na proposta porque as respostas em JSON com formato garantido permitem essa conferência. Os limiares ainda serão calibrados com diagramas reais, quando houver créditos.
+
+## Limites da IA reservados antes da chamada, sob uma trava única (RF16, PR #66)
+
+`aiUsage.repository.reserve` confere o limite do usuário e o teto do sistema e grava o pedido na mesma transação, sob um `pg_advisory_xact_lock`, já com o custo máximo estimado. Depois, a API informa o custo real, que substitui a estimativa. Se a IA estiver indisponível, a reserva é desfeita.
+
+**Motivo**: conferir antes e gravar depois deixava passar 30 pedidos simultâneos com limite de 20 (reproduzido em code review, #66). A trava é única, e não por usuário, porque o teto de gasto é do sistema inteiro. A transação é curta e não espera a IA. Os pedidos em andamento já contam no teto, então ele não é furado enquanto as respostas não chegam.
+
+## Exportar e importar em `.json`, sem o formato `.c4` (RF21, PR #69)
+
+O projeto é exportado num arquivo `.json`, e importar sempre cria um projeto novo, numa transação única e com a mesma validação do salvamento. O projeto de exemplo (RF15) é a importação de um arquivo que vem com o sistema.
+
+**Motivo**: um `.c4` textual seria o caminho canvas → texto como formato de arquivo, sem ganho sobre o `.json` para versionar. Reaproveitar a importação no exemplo evita um segundo caminho de criação, e um teste no backend garante que o exemplo passa no motor sem nenhum aviso.
+
+## Imagem exportada no navegador, com as bibliotecas carregadas sob demanda (RF18, PR #71)
+
+`html-to-image` captura o canvas, um `<canvas>` acrescenta título e legenda, e `jsPDF` gera o PDF. As duas bibliotecas só são carregadas ao exportar. Durante a captura, classes CSS temporárias escondem os marcadores de validação e a seleção e, no fundo claro, escurecem as relações.
+
+**Motivo**: no navegador não há custo de servidor, e a imagem sai igual ao que se vê. Carregar sob demanda evita 130 KB (gzip) a mais no pacote de todo mundo, medidos em code review. As classes temporárias não mudam o estado do editor: o elemento continua selecionado depois de exportar.
+
+## Modo textual: gera o texto ao abrir, aplicar adiciona e atualiza, nunca exclui (RF19, PR #72)
+
+O painel abre com o nível em texto, numa sintaxe inspirada no C4-PlantUML. Aplicar adiciona o que é novo e atualiza o que mudou; com erro em qualquer linha, nada é aplicado. Apagar uma linha não exclui o elemento. Não há sincronização contínua (RFC 2.6).
+
+**Motivo**: partir do que já existe é mais útil que um editor em branco. Como uma linha apagada pode ser descuido, excluir continua sendo uma ação explícita no canvas. Aceitar também os nomes do C4-PlantUML permite colar trechos prontos.
