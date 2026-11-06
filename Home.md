@@ -11,6 +11,7 @@ Esta Wiki reúne documentação operacional e técnica complementar ao **RFC** (
 | Visão de produto, requisitos funcionais/não funcionais, modelo de dados completo | [RFC](../tree/main/RFC) (pasta `RFC/` no repositório) |
 | Rodar o projeto localmente | [Guia de Setup](Guia-de-Setup) |
 | Publicar em produção, reproduzir o ambiente | [Guia de Deploy](Guia-de-Deploy) |
+| Resultados de desempenho, carga e navegadores | [Medições dos Requisitos](Medicoes-de-Requisitos) |
 | Entender por que uma decisão técnica foi tomada | [Decisões de Arquitetura](Decisoes-de-Arquitetura) |
 | Abrir uma issue, criar um PR, revisar código | [Guia de Contribuição](Guia-de-Contribuicao) |
 | Acompanhar o progresso do projeto | [Board do projeto](../projects) — organizado por Status (Backlog/Todo/In Progress/Done) e Milestone (M1 a M6, conforme o cronograma do RFC) |
