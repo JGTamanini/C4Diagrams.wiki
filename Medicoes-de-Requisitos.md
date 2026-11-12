@@ -45,18 +45,19 @@ O login é o ponto mais lento, como esperado: o custo do bcrypt é intencional e
 
 ## RNF11: 1280×720 em Chrome, Edge e Firefox
 
-Sem interface (Playwright): Chrome 156, Edge 157 e Firefox 131. O Firefox é a versão empacotada pelo Playwright, e não a estável mais recente, que o RNF pede.
+**Repetido em 12/11/2026, na `main` (commit `858c7b4`, depois da #80)**, com todas as telas do MVP, incluindo a visualização compartilhada. Sem interface (Playwright): Chrome 157, Edge 157 e Firefox 131. O Firefox é a versão empacotada pelo Playwright, e não a estável mais recente, que o RNF pede.
 
 | Verificação | Chrome | Edge | Firefox |
 |---|---|---|---|
-| Rolagem lateral (home, login, cadastro, recuperar senha, projetos, editor) | Nenhuma | Nenhuma | Nenhuma |
+| Rolagem lateral (home, login, cadastro, recuperar senha, projetos, editor e visualização compartilhada) | Nenhuma | Nenhuma | Nenhuma |
 | Painéis do editor sobrepostos ou fora da tela | Nenhum | Nenhum | Nenhum |
+| Visualização compartilhada: painel de detalhes, legenda, abas e zoom sobrepostos ou fora da tela | Nenhum | Nenhum | Nenhum |
 | Modal do elemento cabe na tela | Sim | Sim | Sim |
 | Erros no console | Nenhum | Nenhum | Nenhum |
 
-**Resultado: atendido, com ressalvas:**
-- falta repetir no Firefox estável e depois do merge das telas em revisão;
-- ao enquadrar o diagrama, elementos podem ficar atrás da coluna esquerda, porque o enquadramento considera a tela inteira, e não a área livre.
+**Resultado: atendido.** Ressalvas:
+- o Firefox medido é o do Playwright, porque o Playwright não controla o Firefox estável;
+- em 1280×720, o painel de detalhes da visualização pode cobrir parte de um elemento perto da borda esquerda; arrastar a visão ou fechar o painel resolve.
 
 ## Ainda sem medição
 

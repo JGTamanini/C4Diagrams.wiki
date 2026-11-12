@@ -179,3 +179,45 @@ O projeto é exportado num arquivo `.json`, e importar sempre cria um projeto no
 O painel abre com o nível em texto, numa sintaxe inspirada no C4-PlantUML. Aplicar adiciona o que é novo e atualiza o que mudou; com erro em qualquer linha, nada é aplicado. Apagar uma linha não exclui o elemento. Não há sincronização contínua (RFC 2.6).
 
 **Motivo**: partir do que já existe é mais útil que um editor em branco. Como uma linha apagada pode ser descuido, excluir continua sendo uma ação explícita no canvas. Aceitar também os nomes do C4-PlantUML permite colar trechos prontos.
+
+## Concorrência otimista nos diagramas: versão por nível e `If-Match` (RNF08, issue #74, PR #76)
+
+Cada nível guarda uma coluna `version`. Ao salvar, a aba envia a versão que conhece em `If-Match`, ou `If-None-Match: *` quando o nível ainda não existe. O servidor só grava se a versão for a atual, numa única instrução `UPDATE ... WHERE version = $n`. Se não for, responde 412 com a versão atual, e o editor pergunta o que fica: **Carregar a versão salva** ou **Manter a minha**, que grava por cima de propósito. Enquanto o usuário não escolhe, só o nível em conflito para de salvar.
+
+**Motivo**: com o projeto aberto em duas abas, a aba desatualizada apagava o que a outra tinha salvo, e as duas mostravam "salvo" (#74). Uma trava pessimista exigiria liberar a trava quando a aba fecha, o que o navegador não garante. Os cabeçalhos HTTP padrão evitam um protocolo próprio. Não há junção automática das duas versões, porque edição colaborativa está fora do escopo (RFC 2.6).
+
+## Trava do canvas no hook do editor, e não nos componentes (issue #75, PR #77)
+
+O estado "travado" fica no `useDiagramEditor`. A guarda está nos quatro pontos por onde toda alteração passa: `editActive` (paleta, conexões, modal, colar e excluir), `setScope`, `travel` (desfazer e refazer) e `updateActive` (mudanças do React Flow). Mover a visão, zoom, trocar de nível, exportar e pedir sugestões continuam liberados.
+
+**Motivo**: a trava ficava só no canvas, e a paleta ainda adicionava elementos que eram salvos (#75). Guardar os pontos de entrada do documento, e não cada botão, faz um caminho novo de edição já nascer bloqueado.
+
+## Um elemento detalhado por nível; vários ficam como trabalho futuro (RF22, PR #79)
+
+Cada nível detalha um elemento do nível de cima por vez: o de Containers, um sistema; o de Componentes, um container. A escolha é feita no modal do elemento, que explica a troca de foco.
+
+**Motivo**: segue a prática do C4, em que só se detalha o que agrega valor. Um diagrama por elemento detalhado mudaria o modelo de dados, o salvamento, a validação entre níveis, a exportação, a IA e o modo textual. Ficou registrado no RFC como trabalho futuro.
+
+## Link de visualização com código próprio, revogável e com login (RF24, PR #80)
+
+O projeto ganha a coluna `share_token`: um código de 24 bytes aleatórios (32 caracteres em base64url), separado do id e nulo quando não há link. `GET /api/shared/:código` exige login e devolve só nome, descrição, nome do dono, data da última alteração e diagramas, sem ids nem e-mail. Gerar um link novo troca o código, e revogar o apaga. Criar ou trocar o link não altera a data da última alteração. Gerar novo e revogar pedem confirmação, porque quem já recebeu o link perde o acesso.
+
+**Motivo**: o código separado permite revogar sem mexer no projeto e não expõe o id usado nas rotas de edição. Exigir login foi pedido do professor avaliador e mantém os diagramas fora de buscadores. O diagrama é sempre a versão salva mais recente, e a data mostra se mudou depois de uma entrega. Um código fora do formato é recusado antes de chegar ao banco.
+
+## Caminho de volta depois do login guardado no navegador por 24 h (RF24, PR #80)
+
+Quem abre um link sem estar logado vai ao login, e a origem fica no `localStorage` com a hora em que foi guardada. Ela atravessa o cadastro e a aba nova que o e-mail de confirmação abre, vale por 24 horas (o prazo do link de confirmação) e é usada uma vez só. Abrir o login direto, sem vir de um link, e sair da conta a apagam. Só caminhos do próprio site são aceitos.
+
+**Motivo**: o estado da rota se perde no cadastro e na troca de aba, e quem chegava por um link e precisava se cadastrar caía na lista de projetos (review da #80). Apagar a origem no login sem origem e ao sair evita que quem desistiu do link, ou outra pessoa no mesmo navegador, seja levada a um link antigo (review da #80). Aceitar só caminhos internos evita o redirecionamento aberto.
+
+## E-mail confirmado no login atrás de uma variável, e e-mails em HTML com versão em texto (PR #80)
+
+Com `REQUIRE_EMAIL_VERIFICATION=true`, o login com a senha certa e o e-mail sem confirmação responde 403 com um código próprio, e a tela oferece reenviar o link. Com a senha errada, a resposta continua genérica. Os e-mails usam um modelo único (`emailTemplate.js`): tabelas e estilos em cada elemento, botão e um link alternativo que mostra só o endereço, sem o token, mais uma versão em texto puro.
+
+**Motivo**: exigir a confirmação antes de o domínio do Resend estar verificado deixaria todos sem entrar, porque o Resend só entregava ao dono da conta. A variável deixou a regra pronta no código e ligada só depois de o e-mail chegar a terceiros. Clientes de e-mail ignoram CSS externo, e a versão em texto ajuda a não cair no spam.
+
+## Domínio próprio e remetente por variáveis do repositório, não no código (PR #80)
+
+`APP_URL`, `EMAIL_FROM` e `REQUIRE_EMAIL_VERIFICATION` são variáveis do repositório lidas pelo workflow de deploy, cada uma com o valor anterior como padrão. O e-mail sai do subdomínio `mail.c4diagrams.com.br`, verificado no Resend.
+
+**Motivo**: o domínio, o certificado e a verificação do Resend dependem de DNS e levam horas. Com as variáveis, cada parte foi ligada quando ficou pronta, sem PR nem mudança de código. O subdomínio separa a reputação de envio do domínio principal.
