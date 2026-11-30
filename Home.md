@@ -1,36 +1,52 @@
 # C4Diagrams
 
-Aplicação web para criação de diagramas de arquitetura de software usando o modelo C4, com assistência inteligente de IA. Desenvolvido como Trabalho de Conclusão de Curso (TCC) em Engenharia de Software.
+Aplicação web para criar diagramas de arquitetura no **modelo C4**, com validação estrutural em tempo real e assistência por IA. Trabalho de Conclusão de Curso em Engenharia de Software (Católica SC).
 
-Esta Wiki reúne documentação operacional e técnica complementar ao **RFC** (documento principal do projeto, com ~50 páginas, cobrindo visão de produto, requisitos, arquitetura, segurança e planejamento). Aqui ficam guias de setup, decisões de arquitetura registradas ao longo da implementação, e o fluxo de contribuição.
+- **Em produção:** [c4diagrams.com.br](https://c4diagrams.com.br)
+- **Repositório:** [github.com/JGTamanini/C4Diagrams](https://github.com/JGTamanini/C4Diagrams)
+- **Documento principal:** o [RFC](../tree/main/RFC), com visão de produto, requisitos, arquitetura, segurança e planejamento
 
-## Onde encontrar o quê
+Esta Wiki é o guia prático do projeto: como ele funciona, como rodar, como publicar e como contribuir.
 
-| Preciso de... | Onde está |
+## Por onde começar
+
+| Quero… | Leia |
 |---|---|
-| Visão de produto, requisitos funcionais/não funcionais, modelo de dados completo | [RFC](../tree/main/RFC) (pasta `RFC/` no repositório) |
-| Rodar o projeto localmente | [Guia de Setup](Guia-de-Setup) |
-| Publicar em produção, reproduzir o ambiente | [Guia de Deploy](Guia-de-Deploy) |
-| Resultados de desempenho, carga e navegadores | [Medições dos Requisitos](Medicoes-de-Requisitos) |
-| Entender por que uma decisão técnica foi tomada | [Decisões de Arquitetura](Decisoes-de-Arquitetura) |
-| Abrir uma issue, criar um PR, revisar código | [Guia de Contribuição](Guia-de-Contribuicao) |
-| Acompanhar o progresso do projeto | [Board do projeto](../projects) — organizado por Status (Backlog/Todo/In Progress/Done) e Milestone (M1 a M6, conforme o cronograma do RFC) |
+| Entender o que o sistema faz | [Requisitos e Funcionalidades](Requisitos-e-Funcionalidades) e [Casos de Uso](Casos-de-Uso) |
+| Entender como ele é construído | [Arquitetura](Arquitetura) |
+| Rodar na minha máquina | [Guia de Setup](Guia-de-Setup) |
+| Contribuir com código | [Guia de Contribuição](Guia-de-Contribuicao) e [Testes e Qualidade](Guia-Testes-e-Qualidade) |
+| Publicar ou operar a produção | [Guia de Deploy](Guia-de-Deploy) |
+| Saber por que algo foi feito de certo jeito | [Decisões de Arquitetura](Decisoes-de-Arquitetura) |
+| Ver os resultados de desempenho | [Medições dos Requisitos](Medicoes-de-Requisitos) |
 
-## Estrutura da aplicação
+## Guias por assunto
+
+- [Validação C4](Guia-Validacao-C4): as regras do motor de validação e como mudar uma regra ou acrescentar um tipo de elemento.
+- [Assistência por IA](Guia-Assistencia-IA): o fluxo Haiku → motor de validação → Opus, os limites diários, o custo e o que acontece quando a IA falha.
+- [Segurança](Guia-Seguranca): autenticação, isolamento entre usuários, proteção contra injeção e XSS, e o que fica no navegador.
+- [Testes e Qualidade](Guia-Testes-e-Qualidade): a estratégia por camada, como rodar e ler a cobertura, e os checks de cada PR.
+
+## Em resumo
+
+| | |
+|---|---|
+| Frontend | React, Vite e React Flow (`@xyflow/react`) |
+| Backend | Node.js e Express, em camadas (routes → controllers → services → repositories) |
+| Banco | PostgreSQL; cada nível do diagrama é um documento `jsonb` |
+| IA | Anthropic: Claude Haiku nas sugestões, Claude Opus na análise aprofundada |
+| Hospedagem | Azure App Service (container) e Azure Database for PostgreSQL, em domínio próprio |
+| CI/CD | GitHub Actions, com deploy por OIDC, verificação de saúde e rollback automático |
+| Qualidade | TDD, 1.221 testes, SonarCloud |
+| Monitoramento | New Relic |
+| Acompanhamento | [Board do projeto](../projects), por Status e Milestone (M1 a M6, conforme o cronograma do RFC) |
+
+## Estrutura do repositório
 
 ```
-frontend/    # React + React Flow (@xyflow/react)
-backend/     # Node.js + Express + PostgreSQL
+frontend/    # React + React Flow
+backend/     # Node.js + Express + PostgreSQL (migrações em backend/migrations)
 infra/       # Configuração do ambiente na Azure
+RFC/         # Documento principal do projeto
 Dockerfile   # Imagem única: a API serve também o frontend compilado
 ```
-
-## Stack
-
-- **Frontend**: React + React Flow
-- **Backend**: Node.js + Express (Controllers/Services/Repositories) + PostgreSQL
-- **IA**: Anthropic Claude API
-- **CI/CD**: GitHub Actions + SonarCloud
-- **Hospedagem**: Azure App Service + Azure Database for PostgreSQL
-- **Monitoramento**: New Relic
-- **Repositório**: [github.com/JGTamanini/C4Diagrams](https://github.com/JGTamanini/C4Diagrams)
