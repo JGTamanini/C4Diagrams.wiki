@@ -76,7 +76,7 @@ Tempo das transações web separado entre Node.js e PostgreSQL, Apdex (satisfaç
 
 ### New Relic: transações
 
-As rotas que mais consomem tempo, com o tempo médio de resposta, a taxa de erros e a vazão de cada uma. O `GET /api/health` aparece no topo porque é chamado com frequência: pelo deploy, para confirmar a versão no ar, e pela verificação de disponibilidade.
+As rotas que mais consomem tempo, com o tempo médio de resposta, a taxa de erros e a vazão de cada uma. O `GET /api/health` aparece no topo porque recebe chamadas automáticas em intervalos regulares (é também a rota que o deploy usa para confirmar a versão no ar), enquanto as demais rotas dependem do uso.
 
 ![New Relic: transações mais demoradas](https://raw.githubusercontent.com/wiki/JGTamanini/C4Diagrams/imagens/evidencias/newrelic-transacoes.png)
 
