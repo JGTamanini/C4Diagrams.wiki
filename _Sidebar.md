@@ -1,5 +1,9 @@
 **[Início](Home)**
 
+**Para avaliadores**
+- [Roteiro do Avaliador](Roteiro-do-Avaliador)
+- [Evidências](Evidencias)
+
 **O sistema**
 - [Requisitos e Funcionalidades](Requisitos-e-Funcionalidades)
 - [Casos de Uso](Casos-de-Uso)

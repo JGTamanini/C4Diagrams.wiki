@@ -12,6 +12,7 @@ Esta Wiki é o guia prático do projeto: como ele funciona, como rodar, como pub
 
 | Quero… | Leia |
 |---|---|
+| Avaliar o sistema em produção | [Roteiro do Avaliador](Roteiro-do-Avaliador) e [Evidências de testes, CI/CD e monitoramento](Evidencias) |
 | Entender o que o sistema faz | [Requisitos e Funcionalidades](Requisitos-e-Funcionalidades) e [Casos de Uso](Casos-de-Uso) |
 | Entender como ele é construído | [Arquitetura](Arquitetura) |
 | Rodar na minha máquina | [Guia de Setup](Guia-de-Setup) |
