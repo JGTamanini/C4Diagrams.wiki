@@ -68,6 +68,24 @@ Os dois jobs do `deploy.yml`: montar, testar e publicar a imagem; depois publica
 
 Erros conhecidos viram respostas HTTP com mensagem para o usuário ([errorHandler](../blob/main/backend/src/middlewares/errorHandler.js)); erros inesperados são registrados no log e respondem 500 sem detalhes internos.
 
+### New Relic: visão geral da aplicação
+
+Tempo das transações web separado entre Node.js e PostgreSQL, Apdex (satisfação com o tempo de resposta), vazão em requisições por minuto e taxa de erros, em uma janela de 30 minutos de uso em produção. A taxa de erros ficou em 0%; o pico isolado de tempo coincide com o pico de vazão.
+
+![New Relic: tempo de resposta, Apdex, vazão e erros](https://raw.githubusercontent.com/wiki/JGTamanini/C4Diagrams/imagens/evidencias/newrelic-resumo.png)
+
+### New Relic: transações
+
+As rotas que mais consomem tempo, com o tempo médio de resposta, a taxa de erros e a vazão de cada uma. O `GET /api/health` aparece no topo porque é chamado com frequência: pelo deploy, para confirmar a versão no ar, e pela verificação de disponibilidade.
+
+![New Relic: transações mais demoradas](https://raw.githubusercontent.com/wiki/JGTamanini/C4Diagrams/imagens/evidencias/newrelic-transacoes.png)
+
+### New Relic: detalhe de uma transação
+
+A página do app (`GET /`): tempo médio de 22,6 ms, mediana de 17,9 ms e p95 de 108 ms, com a divisão do tempo por etapa (cada middleware do Express, como `helmet`, `cors` e o parser de JSON) e Apdex de 0,97.
+
+![New Relic: detalhe da transação GET /](https://raw.githubusercontent.com/wiki/JGTamanini/C4Diagrams/imagens/evidencias/newrelic-transacao-detalhe.png)
+
 ### Health check em produção
 
 [c4diagrams.com.br/api/health](https://c4diagrams.com.br/api/health):
