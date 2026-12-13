@@ -48,7 +48,7 @@ Todos os RFs do MVP estão implementados e em produção.
 | RNF06 | Criptografia em repouso | ✅ Atendido | Azure Database for PostgreSQL (AES-256) |
 | RNF07 | Disponibilidade de 95% | ⏳ Em medição | Depende do período em produção |
 | RNF08 | Salvamento automático | ✅ Atendido | 2 s após a última edição; uma aba desatualizada não sobrescreve outra (#76) |
-| RNF09 | Usuários simultâneos | ✅ Atendido | 0 falhas em 9.384 requisições em produção ([Medições](Medicoes-de-Requisitos#rnf09-usuários-simultâneos)) |
+| RNF09 | Usuários simultâneos | ✅ Atendido | 0 falhas em 9.436 requisições em produção ([Medições](Medicoes-de-Requisitos#rnf09-usuários-simultâneos)) |
 | RNF10 | Novos elementos e níveis sem reestruturar o código | ✅ Atendido | Tipos e níveis vêm de tabelas (`domain/c4.js`, `constants/c4Notation.js`) |
 | RNF11 | 1280×720 em Chrome, Edge e Firefox | ✅ Atendido | [Medições](Medicoes-de-Requisitos) |
 | RNF12 | Usuário sem experiência cria um diagrama básico | ⏳ Em medição | Depende do teste com usuários |

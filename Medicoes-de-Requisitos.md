@@ -65,7 +65,7 @@ Contra `https://c4diagrams.com.br` (App Service B1, com 1 núcleo, e PostgreSQL 
 | Validar 50 elementos | 50 | 44 | 989 ms | 2.784 ms | 4.855 ms | 0 de 882 |
 
 **Leitura:**
-- **Nenhuma falha** em 9.384 requisições, nem com 50 conexões.
+- **Nenhuma falha** em 9.436 requisições, nem com 50 conexões.
 - A vazão para em **35 a 55 requisições por segundo**. Acima disso, mais conexões só aumentam a fila: com 50, a mediana passa de 1 s e o p97,5 vai a 2–4 s. O gargalo é o plano B1, com um núcleo.
 - Com 10 conexões, a mediana de ~250 ms é quase toda distância: o servidor fica no Canadá e o teste partiu do Brasil. No ambiente local, as mesmas rotas respondem em menos de 10 ms.
 - Cada conexão do teste pede sem parar. Uma pessoa editando gera bem menos: a validação e o salvamento automático rodam depois de uma pausa na edição (2 s no salvamento), e listar ou abrir projetos acontece uma vez por visita. Contando uma requisição a cada 5 s por pessoa, que é uma estimativa folgada, as ~36 req/s com 25 conexões equivalem a mais de 150 pessoas editando ao mesmo tempo.
